@@ -1,0 +1,14 @@
+# Never stage unreviewed simulation runs, credentials or logs
+*.log
+*.pcap
+*.pcapng
+*.bin
+*.pem
+*.key
+*.p12
+.env
+.env.*
+**/raw/**
+**/secrets/**
+**/configs/private/**
+*.zip

@@ -1,0 +1,18 @@
+{
+  "pinned_commit": "2b69bde6aeafe892cda1531a0f0cbba2e37792cd",
+  "pinned_upstream_scheduler_sha256": "60ac767e455de86f8f9486f5cd6521535033f51db394b04a73f80dd5bb1ea518",
+  "archived_instrumented_scheduler_sha256": "659aaedb96aa51f3f2d69ca89116144313344cbc75d880ba08aef83a07fd18b1",
+  "recorded_ft51_build_required_scheduler_sha256": "659aaedb96aa51f3f2d69ca89116144313344cbc75d880ba08aef83a07fd18b1",
+  "instrumentation_patch_sha256": "e5ed0ce0579546cf555d1317a72eb9fabf451bbb76adaa5981172061873a59ed",
+  "fixed_tbs_patch_sha256": "ada7501aea03bb4f31d6a6285161fbf63d4e1321dea6fa2094f48474a7cc1c41",
+  "same_instrumentation_patch_in_two_archives": true,
+  "fixed_patch_applies_to_archived_instrumented_source": true,
+  "patch_trial": "Performed outside the OAI checkout on a temporary copy with git apply --check, then git apply; no simulation or compiler used.",
+  "conclusions": [
+    "Archived instrumented source matches original FT51 build prerequisite.",
+    "The original instrumentation patch bytes agree across independent archives.",
+    "The fixed-TBS patch applies to this instrumented source.",
+    "No deterministic rebuild matched the compiled executable digest yet."
+  ],
+  "publication_status": "REVIEW_ONLY"
+}

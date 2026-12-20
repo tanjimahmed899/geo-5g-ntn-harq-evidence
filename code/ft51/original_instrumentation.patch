@@ -1,0 +1,404 @@
+diff --git a/openair2/LAYER2/NR_MAC_gNB/gNB_scheduler_primitives.c b/openair2/LAYER2/NR_MAC_gNB/gNB_scheduler_primitives.c
+index 196c86e9d9..b0fc3b4188 100644
+--- a/openair2/LAYER2/NR_MAC_gNB/gNB_scheduler_primitives.c
++++ b/openair2/LAYER2/NR_MAC_gNB/gNB_scheduler_primitives.c
+@@ -3295,6 +3295,7 @@ void reset_ul_harq_list(NR_UE_sched_ctrl_t *sched_ctrl) {
+ 
+   for (int i = 0; i < NR_MAX_HARQ_PROCESSES; i++) {
+     sched_ctrl->ul_harq_processes[i].feedback_slot = -1;
++    sched_ctrl->ul_harq_processes[i].hold_valid = false;
+     sched_ctrl->ul_harq_processes[i].round = 0;
+     sched_ctrl->ul_harq_processes[i].is_waiting = false;
+   }
+diff --git a/openair2/LAYER2/NR_MAC_gNB/gNB_scheduler_ulsch.c b/openair2/LAYER2/NR_MAC_gNB/gNB_scheduler_ulsch.c
+index ad9e00ffcf..6d72091814 100644
+--- a/openair2/LAYER2/NR_MAC_gNB/gNB_scheduler_ulsch.c
++++ b/openair2/LAYER2/NR_MAC_gNB/gNB_scheduler_ulsch.c
+@@ -654,10 +654,57 @@ static void finish_nr_ul_harq(NR_UE_sched_ctrl_t *sched_ctrl, int harq_pid)
+ 
+   harq->ndi ^= 1;
+   harq->round = 0;
++  harq->hold_valid = false;
+ 
+   add_tail_nr_list(&sched_ctrl->available_ul_harq, harq_pid);
+ }
+ 
++static void log_nr_ul_harq_hold(gNB_MAC_INST *nrmac,
++                                NR_UE_info_t *UE,
++                                int harq_pid,
++                                frame_t release_frame,
++                                slot_t release_slot,
++                                const char *result)
++{
++  NR_UE_ul_harq_t *harq = &UE->UE_sched_ctrl.ul_harq_processes[harq_pid];
++
++  if (!harq->hold_valid)
++    return;
++
++  const int slots_per_frame = nrmac->frame_structure.numb_slots_frame;
++  const int cycle_slots = MAX_FRAME_NUMBER * slots_per_frame;
++
++  const int start_abs =
++      harq->hold_start_frame * slots_per_frame + harq->hold_start_slot;
++
++  const int release_abs =
++      release_frame * slots_per_frame + release_slot;
++
++  const int hold_slots =
++      (release_abs - start_abs + cycle_slots) % cycle_slots;
++
++  /* One NR radio frame is always 10 ms. */
++  const double hold_ms =
++      hold_slots * 10.0 / slots_per_frame;
++
++  LOG_I(NR_MAC,
++        "HARQ_HOLD_EVENT UE %04x pid=%d "
++        "start=%u.%u release=%u.%u "
++        "hold_slots=%d hold_ms=%.3f "
++        "round=%u tb_bytes=%u result=%s\n",
++        UE->rnti,
++        harq_pid,
++        harq->hold_start_frame,
++        harq->hold_start_slot,
++        release_frame,
++        release_slot,
++        hold_slots,
++        hold_ms,
++        harq->round,
++        harq->sched_pusch.tb_size,
++        result);
++}
++
+ static void abort_nr_ul_harq(NR_UE_info_t *UE, int8_t harq_pid)
+ {
+   NR_UE_sched_ctrl_t *sched_ctrl = &UE->UE_sched_ctrl;
+@@ -673,7 +720,13 @@ static void abort_nr_ul_harq(NR_UE_info_t *UE, int8_t harq_pid)
+     sched_ctrl->sched_ul_bytes = 0;
+ }
+ 
+-static void handle_nr_ul_harq(gNB_MAC_INST *nrmac, NR_UE_info_t *UE, rnti_t rnti, int crc_harq_id, bool crc_status)
++static void handle_nr_ul_harq(gNB_MAC_INST *nrmac,
++                              NR_UE_info_t *UE,
++                              rnti_t rnti,
++                              int crc_harq_id,
++                              bool crc_status,
++                              frame_t crc_frame,
++                              slot_t crc_slot)
+ {
+   if (nrmac->radio_config.disable_harq) {
+     LOG_D(NR_MAC, "skipping UL feedback handling as HARQ is disabled\n");
+@@ -692,6 +745,7 @@ static void handle_nr_ul_harq(gNB_MAC_INST *nrmac, NR_UE_info_t *UE, rnti_t rnti
+     sched_ctrl->ul_harq_processes[harq_pid].is_waiting = false;
+ 
+     if(sched_ctrl->ul_harq_processes[harq_pid].round >= nrmac->ul_bler.harq_round_max - 1) {
++      log_nr_ul_harq_hold(nrmac, UE, harq_pid, crc_frame, crc_slot, "ABORT_MISMATCH");
+       abort_nr_ul_harq(UE, harq_pid);
+     } else {
+       sched_ctrl->ul_harq_processes[harq_pid].round++;
+@@ -705,12 +759,14 @@ static void handle_nr_ul_harq(gNB_MAC_INST *nrmac, NR_UE_info_t *UE, rnti_t rnti
+   harq->feedback_slot = -1;
+   harq->is_waiting = false;
+   if (!crc_status) {
++    log_nr_ul_harq_hold(nrmac, UE, harq_pid, crc_frame, crc_slot, "ACK");
+     finish_nr_ul_harq(sched_ctrl, harq_pid);
+     LOG_D(NR_MAC,
+           "Ulharq id %d crc passed for RNTI %04x\n",
+           harq_pid,
+           rnti);
+   } else if (harq->round >= nrmac->ul_bler.harq_round_max  - 1) {
++    log_nr_ul_harq_hold(nrmac, UE, harq_pid, crc_frame, crc_slot, "ABORT_MAXROUND");
+     abort_nr_ul_harq(UE, harq_pid);
+     LOG_D(NR_MAC,
+           "RNTI %04x: Ulharq id %d crc failed in all rounds\n",
+@@ -1023,7 +1079,13 @@ static void _nr_rx_sdu(const module_id_t gnb_mod_idP,
+         nr_mac_trigger_ul_failure(&UE->UE_sched_ctrl, UE->current_UL_BWP.scs);
+       }
+     }
+-    handle_nr_ul_harq(gNB_mac, UE, current_rnti, harq_pid, sduP == NULL);
++    handle_nr_ul_harq(gNB_mac,
++                      UE,
++                      current_rnti,
++                      harq_pid,
++                      sduP == NULL,
++                      frameP,
++                      slotP);
+   } else {
+     nr_rx_ra_sdu(gnb_mod_idP, CC_idP, frameP, slotP, current_rnti, sduP, sdu_lenP, harq_pid, timing_advance, ul_cqi, rssi);
+   }
+@@ -2211,6 +2273,46 @@ static int nr_ul_schedule(gNB_MAC_INST *nrmac,
+       continue;
+     int count = i - start;
+ 
++    /*
++     * Delay-aware HARQ admission hook.
++     * Instrumentation only for now: does NOT change scheduling behavior.
++     */
++    for (int c = start; c < i; c++) {
++      nr_ul_candidate_t *da_cand = &candidates[c];
++
++      if (da_cand->is_retx || da_cand->skipped)
++        continue;
++
++      NR_UE_sched_ctrl_t *da_sc = &da_cand->UE->UE_sched_ctrl;
++
++      int da_ul_avail = 0;
++      for (int id = da_sc->available_ul_harq.head;
++           id >= 0 && id < da_sc->available_ul_harq.len;
++           id = da_sc->available_ul_harq.next[id])
++        da_ul_avail++;
++
++      int da_ul_feedback = 0;
++      for (int id = da_sc->feedback_ul_harq.head;
++           id >= 0 && id < da_sc->feedback_ul_harq.len;
++           id = da_sc->feedback_ul_harq.next[id])
++        da_ul_feedback++;
++
++      int da_ul_retx = 0;
++      for (int id = da_sc->retrans_ul_harq.head;
++           id >= 0 && id < da_sc->retrans_ul_harq.len;
++           id = da_sc->retrans_ul_harq.next[id])
++        da_ul_retx++;
++
++      if (da_ul_avail <= 1)
++        LOG_I(NR_MAC,
++              "DA_HARQ_CRITICAL UE %04x avail=%d feedback=%d retx=%d k2=%d\n",
++              da_cand->rnti,
++              da_ul_avail,
++              da_ul_feedback,
++              da_ul_retx,
++              k2);
++    }
++
+     nrmac->ul_rb_alloc(&params, candidates + start, count);
+   }
+ 
+@@ -2427,6 +2529,17 @@ void post_process_ulsch(gNB_MAC_INST *nr_mac,
+   }
+   NR_UE_ul_harq_t *cur_harq = &sched_ctrl->ul_harq_processes[harq_id];
+   DevAssert(!cur_harq->is_waiting);
++
++  /* GEO-NTN instrumentation only:
++   * start timing when a new-TB HARQ process is removed from the
++   * available list. Retransmissions preserve this original timestamp.
++   */
++  if (cur_harq->round == 0 && !cur_harq->hold_valid) {
++    cur_harq->hold_start_frame = frame;
++    cur_harq->hold_start_slot = slot;
++    cur_harq->hold_valid = true;
++  }
++
+   if (nr_mac->radio_config.disable_harq) {
+     finish_nr_ul_harq(sched_ctrl, harq_id);
+   } else {
+@@ -2449,6 +2562,41 @@ void post_process_ulsch(gNB_MAC_INST *nr_mac,
+   UE->mac_stats.ul.current_bytes += sched_pusch->tb_size;
+   UE->mac_stats.ul.current_rbs = sched_pusch->rbSize;
+   nr_mac->mac_stats.ul.used_prb_aggregate += sched_pusch->rbSize;
++
++  /*
++   * UL grant instrumentation for the single-UE GEO experiment.
++   *
++   * Scheduling behavior is unchanged. Existing cumulative MAC counters are
++   * periodically exposed so test-window deltas can provide:
++   *   - successful initial-TB count
++   *   - initial-TB scheduled bytes
++   *   - RB consumption
++   *
++   * Mean TBS for a captured window can then be computed as:
++   *   delta(new_tb_bytes) / delta(new_tb_count)
++   */
++  static int da_last_grant_summary_frame = -1;
++
++  int da_grant_frame_delta =
++      da_last_grant_summary_frame < 0
++          ? 10
++          : (frame - da_last_grant_summary_frame + 1024) % 1024;
++
++  if (da_grant_frame_delta >= 10) {
++    LOG_I(NR_MAC,
++          "UL_GRANT_SUM UE %04x new_tb=%lu new_tb_bytes=%lu "
++          "new_tb_rbs=%lu latest_tbs=%u latest_rbs=%d latest_mcs=%d\n",
++          UE->rnti,
++          (unsigned long)UE->mac_stats.ul.rounds[0],
++          (unsigned long)UE->mac_stats.ulsch_total_bytes_scheduled,
++          (unsigned long)UE->mac_stats.ul.total_rbs,
++          sched_pusch->tb_size,
++          sched_pusch->rbSize,
++          sched_pusch->mcs);
++
++    da_last_grant_summary_frame = frame;
++  }
++
+   sched_ctrl->last_ul_frame = sched_pusch->frame;
+   sched_ctrl->last_ul_slot = sched_pusch->slot;
+ 
+@@ -2702,13 +2850,71 @@ static int collect_ul_candidates(gNB_MAC_INST *mac,
+       continue;
+     }
+ 
+-    /* Skip UE if no free HARQ processes */
+-    if (sched_ctrl->available_ul_harq.head < 0) {
++    /*
++     * HARQ process-blocking instrumentation.
++     *
++     * This does NOT alter the scheduling decision.  B is the same pending
++     * byte estimate already used below.  We evaluate it before the existing
++     * no-free-HARQ early exit so that we can distinguish:
++     *
++     *   (1) an empty HARQ pool while there is no actionable UL data, and
++     *   (2) an empty HARQ pool while UL data is actually pending.
++     *
++     * Counters are cumulative from gNB process start.  A compact summary is
++     * printed every 100 ms at mu=0 (frame % 10 == 0, slot == 0).
++     */
++    const int B = max(0, sched_ctrl->estimated_ul_buffer - sched_ctrl->sched_ul_bytes);
++    const bool da_tx_interrupt = nr_timer_is_active(&sched_ctrl->transm_interrupt);
++
++    static unsigned long long da_sched_checks = 0;
++    static unsigned long long da_nofree_any = 0;
++    static unsigned long long da_eligible_pending = 0;
++    static unsigned long long da_blocked_pending = 0;
++    static unsigned long long da_blocked_pending_B_sum = 0;
++    static int da_last_summary_frame = -1;
++
++    da_sched_checks++;
++
++    if (B > 0 && !da_tx_interrupt)
++      da_eligible_pending++;
++
++    const bool da_no_free_harq = sched_ctrl->available_ul_harq.head < 0;
++
++    if (da_no_free_harq) {
++      da_nofree_any++;
++
++      if (B > 0 && !da_tx_interrupt) {
++        da_blocked_pending++;
++        da_blocked_pending_B_sum += (unsigned long long)B;
++      }
++    }
++
++    if ((frame % 10) == 0 && slot == 0 && da_last_summary_frame != frame) {
++      const double da_blocked_pct =
++          da_eligible_pending > 0
++              ? 100.0 * (double)da_blocked_pending / (double)da_eligible_pending
++              : 0.0;
++
++      LOG_I(NR_MAC,
++            "HARQ_BLOCK_SUM UE %04x checks=%llu nofree_any=%llu "
++            "eligible_pending=%llu blocked_pending=%llu "
++            "blocked_pct=%.2f blocked_pending_B_sum=%llu\n",
++            UE->rnti,
++            da_sched_checks,
++            da_nofree_any,
++            da_eligible_pending,
++            da_blocked_pending,
++            da_blocked_pct,
++            da_blocked_pending_B_sum);
++
++      da_last_summary_frame = frame;
++    }
++
++    /* Existing scheduling behavior: skip UE if no free HARQ processes. */
++    if (da_no_free_harq) {
+       LOG_D(NR_MAC, "[UE %04x][%4d.%2d] has no free UL HARQ process, skipping\n", UE->rnti, frame, slot);
+       continue;
+     }
+-
+-    const int B = max(0, sched_ctrl->estimated_ul_buffer - sched_ctrl->sched_ul_bytes);
+     const bool do_sched =
+         nr_UE_is_to_be_scheduled(&mac->frame_structure, UE, sched_frame, sched_slot, mac->ulsch_max_frame_inactivity);
+ 
+diff --git a/openair2/LAYER2/NR_MAC_gNB/main.c b/openair2/LAYER2/NR_MAC_gNB/main.c
+index 6be7035bf2..f28019b9d9 100644
+--- a/openair2/LAYER2/NR_MAC_gNB/main.c
++++ b/openair2/LAYER2/NR_MAC_gNB/main.c
+@@ -96,6 +96,14 @@ static char *st_append(char *start, const char *end, const char *format, ...)
+     return (char *)end;
+ }
+ 
++static int nr_list_active_count(const NR_list_t *list)
++{
++  int count = 0;
++  for (int id = list->head; id >= 0 && count < list->len; id = list->next[id])
++    count++;
++  return count;
++}
++
+ size_t dump_mac_stats(gNB_MAC_INST *gNB, char *output, size_t strlen, bool reset_rsrp)
+ {
+   const char *begin = output;
+@@ -108,6 +116,23 @@ size_t dump_mac_stats(gNB_MAC_INST *gNB, char *output, size_t strlen, bool reset
+   UE_iterator(gNB->UE_info.connected_ue_list, UE) {
+     NR_UE_sched_ctrl_t *sched_ctrl = &UE->UE_sched_ctrl;
+     NR_mac_stats_t *stats = &UE->mac_stats;
++    const int dl_avail = nr_list_active_count(&sched_ctrl->available_dl_harq);
++    const int dl_feedback = nr_list_active_count(&sched_ctrl->feedback_dl_harq);
++    const int dl_retx = nr_list_active_count(&sched_ctrl->retrans_dl_harq);
++    const int ul_avail = nr_list_active_count(&sched_ctrl->available_ul_harq);
++    const int ul_feedback = nr_list_active_count(&sched_ctrl->feedback_ul_harq);
++    const int ul_retx = nr_list_active_count(&sched_ctrl->retrans_ul_harq);
++
++    output = st_append(output,
++                       end,
++                       "HARQ_OCC UE %04x DL avail=%d feedback=%d retx=%d | UL avail=%d feedback=%d retx=%d\n",
++                       UE->rnti,
++                       dl_avail,
++                       dl_feedback,
++                       dl_retx,
++                       ul_avail,
++                       ul_feedback,
++                       ul_retx);
+     const int avg_rsrp = stats->num_rsrp_meas > 0 ? stats->cumul_rsrp / (int)stats->num_rsrp_meas : 0;
+     const int avg_sinrx10 = stats->num_sinr_meas > 0 ? stats->cumul_sinrx10 / (int)stats->num_sinr_meas : 0;
+ 
+diff --git a/openair2/LAYER2/NR_MAC_gNB/nr_mac_gNB.h b/openair2/LAYER2/NR_MAC_gNB/nr_mac_gNB.h
+index 270df207b2..fc69bd01a1 100644
+--- a/openair2/LAYER2/NR_MAC_gNB/nr_mac_gNB.h
++++ b/openair2/LAYER2/NR_MAC_gNB/nr_mac_gNB.h
+@@ -616,6 +616,14 @@ typedef struct NR_UE_ul_harq {
+   uint8_t round;
+   uint16_t feedback_slot;
+ 
++  /* GEO-NTN instrumentation only.
++   * Scheduler-visible holding interval:
++   * process allocation -> final CRC-driven release.
++   */
++  uint16_t hold_start_frame;
++  uint16_t hold_start_slot;
++  bool hold_valid;
++
+   /// sched_pusch keeps information on MCS etc used for the initial transmission
+   NR_sched_pusch_t sched_pusch;
+ } NR_UE_ul_harq_t;
+diff --git a/openair2/LAYER2/nr_rlc/nr_rlc_oai_api.c b/openair2/LAYER2/nr_rlc/nr_rlc_oai_api.c
+index 348c489df1..4dbd7caee4 100644
+--- a/openair2/LAYER2/nr_rlc/nr_rlc_oai_api.c
++++ b/openair2/LAYER2/nr_rlc/nr_rlc_oai_api.c
+@@ -267,6 +267,27 @@ static mac_rlc_status_resp_t _nr_rlc_status_ind(nr_rlc_ue_t *ue, frame_t frame,
+     // Fix me: temproary reduction meanwhile cpu cost of this computation is optimized
+     buf_stat = rb->buffer_status(rb, 1000 * 1000);
+     ret.bytes_in_buffer = buf_stat.status_size + buf_stat.retx_size + buf_stat.tx_size;
++
++    /* GEO-NTN RLC instrumentation: read-only queue visibility.
++     * Sample every 128 frames to limit logging overhead.
++     */
++    if ((frame % 128) == 0 && channel_idP > 0 && channel_idP < 64) {
++      static int last_logged_frame[64] = {[0 ... 63] = -1};
++
++      if (last_logged_frame[channel_idP] != frame) {
++        last_logged_frame[channel_idP] = frame;
++
++        LOG_I(RLC,
++              "RLC_UL_QUEUE UE %d LCID %d frame=%d tx=%d retx=%d status=%d total=%d\n",
++              ue->ue_id,
++              channel_idP,
++              frame,
++              buf_stat.tx_size,
++              buf_stat.retx_size,
++              buf_stat.status_size,
++              ret.bytes_in_buffer);
++      }
++    }
+   } else {
+     if (!(frame % 128) || channel_idP == 0) //to suppress this warning message
+       LOG_W(RLC, "Radio Bearer (channel ID %d) is NULL for UE %d\n", channel_idP, ue->ue_id);

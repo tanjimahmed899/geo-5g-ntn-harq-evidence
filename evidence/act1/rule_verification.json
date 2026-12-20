@@ -1,0 +1,47 @@
+{
+  "archive_name": "ACT1_PRIVATE_ACTIVITY_20261221_020234.zip",
+  "archive_sha256": "cfcb7e7b82a3d6076ff116f1f85e315e721ec14521ecd21644ce1256bf900b57",
+  "input_validation": "ZIP CRC passed; bundled script SHA256 checks passed; CSV statistics and exact OAI rule recomputed",
+  "pilot_runs_complete": 4,
+  "other_attempts": [
+    {
+      "run_id": "native_harq16_noisem6.25_35K_seedauto_20261220T195649Z",
+      "outcome": "ATTACH_FAIL"
+    }
+  ],
+  "transaction_events": 2271,
+  "rule_mismatches": 0,
+  "pooled": [
+    {
+      "arm": "H16",
+      "successful_runs": 2,
+      "events": 1174,
+      "guard_events": 797,
+      "guard_pct": 67.88756388415673,
+      "mean_num_sched": 3.4233390119250426,
+      "mcs_up": 377,
+      "mcs_down": 376,
+      "mcs_unchanged": 421,
+      "mean_updated_mcs": 0.5988074957410562,
+      "max_updated_mcs": 4,
+      "guard_down": 376,
+      "guard_at_min_mcs": 421
+    },
+    {
+      "arm": "H32",
+      "successful_runs": 2,
+      "events": 1097,
+      "guard_events": 628,
+      "guard_pct": 57.247037374658156,
+      "mean_num_sched": 4.633546034639927,
+      "mcs_up": 451,
+      "mcs_down": 451,
+      "mcs_unchanged": 195,
+      "mean_updated_mcs": 3.1859617137648133,
+      "max_updated_mcs": 9,
+      "guard_down": 451,
+      "guard_at_min_mcs": 177
+    }
+  ],
+  "caveat": "ZIP omits raw gNB logs and executable: cannot independently verify raw log extraction or compiled binary hash. Event-level observations are not independent run-level replications."
+}

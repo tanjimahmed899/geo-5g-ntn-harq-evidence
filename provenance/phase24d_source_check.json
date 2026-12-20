@@ -1,0 +1,137 @@
+{
+  "generated_utc": "2026-12-20T20:46:11.521645+00:00",
+  "type": "read_only_source_provenance_check",
+  "pinned_commit": "2b69bde6aeafe892cda1531a0f0cbba2e37792cd",
+  "checks": {
+    "current_oai_commit": {
+      "status": "pass",
+      "is_pinned": true,
+      "recorded_commit": "2b69bde6aeafe892cda1531a0f0cbba2e37792cd"
+    },
+    "pinned_commit_exists": "pass",
+    "oai_tracked_changes": {
+      "count": 5,
+      "paths": [
+        {
+          "status": "M",
+          "path": "openair2/LAYER2/NR_MAC_gNB/gNB_scheduler_primitives.c"
+        },
+        {
+          "status": "M",
+          "path": "openair2/LAYER2/NR_MAC_gNB/gNB_scheduler_ulsch.c"
+        },
+        {
+          "status": "M",
+          "path": "openair2/LAYER2/NR_MAC_gNB/main.c"
+        },
+        {
+          "status": "M",
+          "path": "openair2/LAYER2/NR_MAC_gNB/nr_mac_gNB.h"
+        },
+        {
+          "status": "M",
+          "path": "openair2/LAYER2/nr_rlc/nr_rlc_oai_api.c"
+        }
+      ],
+      "status": "warning"
+    },
+    "oai_diff_whitespace": {
+      "status": "pass",
+      "issues": 0
+    },
+    "pinned_source": {
+      "status": "warning",
+      "sha256": "60ac767e455de86f8f9486f5cd6521535033f51db394b04a73f80dd5bb1ea518",
+      "matches_recorded_native_sha": false,
+      "spdx": [
+        "LicenseRef-CSSL-1.0"
+      ]
+    },
+    "patch_applies_to_pinned_fixed_tbs": {
+      "status": "pass",
+      "detail": ""
+    },
+    "patch_applies_to_pinned_padding": {
+      "status": "pass",
+      "detail": ""
+    },
+    "fixed_tbs_binary": {
+      "status": "pass",
+      "expected_sha256": "3a65526e897c7fcb4eace363c711e824e1908e6b303fac66b8eacc4f7594cae8",
+      "matches_recorded_sha": true,
+      "sha256": "3a65526e897c7fcb4eace363c711e824e1908e6b303fac66b8eacc4f7594cae8",
+      "size_bytes": 117819296
+    },
+    "ft51_script_hashes": {
+      "total": 9,
+      "matched": 9,
+      "mismatched": 0,
+      "missing": 0,
+      "details": [
+        {
+          "relative_path": "execution_plan.csv",
+          "status": "pass",
+          "hash_match": true
+        },
+        {
+          "relative_path": "run_campaign.sh",
+          "status": "pass",
+          "hash_match": true
+        },
+        {
+          "relative_path": "scripts/batch.sh",
+          "status": "pass",
+          "hash_match": true
+        },
+        {
+          "relative_path": "scripts/build.sh",
+          "status": "pass",
+          "hash_match": true
+        },
+        {
+          "relative_path": "scripts/run.sh",
+          "status": "pass",
+          "hash_match": true
+        },
+        {
+          "relative_path": "scripts/runner.sh",
+          "status": "pass",
+          "hash_match": true
+        },
+        {
+          "relative_path": "scripts/check.py",
+          "status": "pass",
+          "hash_match": true
+        },
+        {
+          "relative_path": "scripts/validate_51.py",
+          "status": "pass",
+          "hash_match": true
+        },
+        {
+          "relative_path": "scripts/window_metrics.py",
+          "status": "pass",
+          "hash_match": true
+        }
+      ]
+    },
+    "curated_bundle_missing_launchers": {
+      "files_absent": [
+        "code/ft51/run_campaign.sh",
+        "code/ft51/batch.sh",
+        "code/ft51/build.sh",
+        "code/ft51/run.sh",
+        "code/ft51/runner.sh"
+      ],
+      "note": "The existing curated bundle is suitable for reanalysis but not a standalone end-to-end experiment replay."
+    }
+  },
+  "warnings": [],
+  "notes": [
+    "A matching compiled binary digest establishes identity with a recorded binary, not a cryptographically verified source-to-binary build.",
+    "Successful git apply --check validates patch context against the specified baseline; it does not validate scientific correctness.",
+    "No raw logs, credentials, source code or patches are included in this ZIP.",
+    "The local FT51 script files are hash-verified only, not exported to avoid leaking system-specific configurations."
+  ],
+  "release_gate": "REVIEW_ONLY_NOT_APPROVED_FOR_GITHUB_PUSH"
+}

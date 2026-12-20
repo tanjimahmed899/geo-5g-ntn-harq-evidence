@@ -1,0 +1,54 @@
+--- a/openair2/LAYER2/NR_MAC_gNB/gNB_scheduler_ulsch.c
++++ b/openair2/LAYER2/NR_MAC_gNB/gNB_scheduler_ulsch.c
+@@ -7,6 +7,10 @@
+  */
+ 
+ 
++#include <stdlib.h>
++#include <time.h>
++#include <string.h>
++#include <stdio.h>
+ #include "LAYER2/NR_MAC_gNB/mac_proto.h"
+ #include "executables/softmodem-common.h"
+ #include "common/utils/nr/nr_common.h"
+@@ -2149,6 +2153,22 @@
+     sched.ant_port_idx.spatialStreamIndices[i] = nrmac->radio_config.spatial_stream_index[start_stream_idx + i];
+   sched.dci_ant_idx = cand->alloc_dci_beam_idx;
+ 
++  /* Single UE, mu=0 study. Never expand beyond the policy allocation. */
++  const char *ft_mode = getenv("OAI_FT");
++  const int ft_rb0 = sched.rbSize;
++  const int ft_mcs0 = sched.mcs;
++  int ft_mcs = 0, ft_rb = 0, ft_bytes = 0;
++  const int ft_fixed = ft_mode && strcmp(ft_mode, "native") != 0;
++  if (ft_fixed) {
++    char extra;
++    AssertFatal(sscanf(ft_mode, "%d,%d,%d%c", &ft_mcs, &ft_rb, &ft_bytes, &extra) == 3
++                && ft_mcs >= 0 && ft_mcs <= 9 && ft_rb >= 1 && ft_rb <= 25 && ft_bytes >= 0,
++                "FT_INVALID_MODE %s\\n", ft_mode);
++    AssertFatal(ft_rb <= ft_rb0 && check_sc_fdma_rbsize(current_BWP->transform_precoding, ft_rb) == ft_rb,
++                "FT_RB_UNAVAILABLE policy=%d requested=%d\\n", ft_rb0, ft_rb);
++    sched.rbSize = ft_rb;
++    sched.mcs = ft_mcs;
++  }
+   update_ul_ue_R_Qm(sched.mcs, current_BWP->mcs_table, current_BWP->pusch_Config, &sched.R, &sched.Qm);
+   sched.tb_size = nr_compute_tbs(sched.Qm,
+                                  sched.R,
+@@ -2160,6 +2180,17 @@
+                                  sched.nrOfLayers)
+                   >> 3;
+ 
++  if (ft_mode) {
++    struct timespec ft_now;
++    clock_gettime(CLOCK_MONOTONIC, &ft_now);
++    LOG_I(NR_MAC, "FT_GRANT ns=%lld frame=%d slot=%d mcs=%d rb=%d bytes=%d symbols=%d dmrs=%d layers=%d policy_mcs=%d policy_rb=%d\n",
++          (long long)ft_now.tv_sec * 1000000000LL + ft_now.tv_nsec,
++          (int)sched.frame, (int)sched.slot, (int)sched.mcs, (int)sched.rbSize, (int)sched.tb_size,
++          (int)sched.tda_info.nrOfSymbols, (int)(sched.dmrs_info.N_PRB_DMRS * sched.dmrs_info.num_dmrs_symb),
++          (int)sched.nrOfLayers, ft_mcs0, ft_rb0);
++    AssertFatal(!ft_fixed || !ft_bytes || ft_bytes == sched.tb_size,
++                "FT_TBS_MISMATCH expected=%d actual=%d\n", ft_bytes, (int)sched.tb_size);
++  }
+   post_process_ulsch(nrmac, pp_pusch, UE, &sched, cand->sched_srs);
+ 
+   for (int rb = 0; rb < sched.rbSize; rb++)

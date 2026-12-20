@@ -1,0 +1,14 @@
+{
+  "condition": "N16",
+  "completed": true,
+  "grant_rows_transaction": 2302,
+  "round0_rows_transaction": 2302,
+  "round_gt0_rows_transaction": 0,
+  "bsr_events_full_session": 3316,
+  "bsr_events_transaction": 2303,
+  "mean_tbs_B_round0": 100.234579,
+  "mean_prb_round0": 21.935274,
+  "mean_pending_before_grant_B_round0": 1531.744136,
+  "mean_estimated_buffer_B_round0": 1617.855778,
+  "round0_distinct_profiles": 31
+}

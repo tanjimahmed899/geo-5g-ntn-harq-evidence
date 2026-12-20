@@ -1,0 +1,1 @@
+3a65526e897c7fcb4eace363c711e824e1908e6b303fac66b8eacc4f7594cae8  nr-softmodem (recorded hash; executable not included)

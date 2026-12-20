@@ -1,0 +1,119 @@
+--- a/openair2/LAYER2/NR_MAC_gNB/gNB_scheduler_ulsch.c
++++ b/openair2/LAYER2/NR_MAC_gNB/gNB_scheduler_ulsch.c
+@@ -7,6 +7,10 @@
+  */
+ 
+ 
++#include <stdlib.h>
++#include <time.h>
++#include <string.h>
++#include <stdio.h>
+ #include "LAYER2/NR_MAC_gNB/mac_proto.h"
+ #include "executables/softmodem-common.h"
+ #include "common/utils/nr/nr_common.h"
+@@ -410,6 +414,8 @@
+                               uint32_t pdu_len,
+                               const int8_t harq_pid)
+ {
++  const unsigned pad_total = pdu_len;
++  unsigned pad_data=0, pad_sig=0, pad_ce=0, pad_headers=0, pad_body=0, pad_tag=0, pad_unknown=0;
+   int sdus = 0;
+   NR_UE_UL_BWP_t *ul_bwp = &UE->current_UL_BWP;
+   NR_UE_sched_ctrl_t *sched_ctrl = &UE->UE_sched_ctrl;
+@@ -625,6 +631,38 @@
+     }
+ 
+ 
++    /* Count lengths after the native decoder has consumed the padding tail.
++     * Data counts entire DTCH MAC SDUs, including upper-layer overhead. */
++    switch (lcid) {
++      case UL_SCH_LCID_PADDING:
++        pad_tag += mac_subheader_len;
++        pad_body += mac_len;
++        break;
++      case UL_SCH_LCID_DTCH ...(UL_SCH_LCID_DTCH + 28):
++        pad_data += mac_len;
++        break;
++      case UL_SCH_LCID_CCCH_64_BITS:
++      case UL_SCH_LCID_CCCH_48_BITS_REDCAP:
++      case UL_SCH_LCID_CCCH_48_BITS:
++      case UL_SCH_LCID_SRB1:
++      case UL_SCH_LCID_SRB2:
++        pad_sig += mac_len;
++        break;
++      case UL_SCH_LCID_SINGLE_ENTRY_PHR:
++      case UL_SCH_LCID_C_RNTI:
++      case UL_SCH_LCID_S_TRUNCATED_BSR:
++      case UL_SCH_LCID_S_BSR:
++      case UL_SCH_LCID_L_TRUNCATED_BSR:
++      case UL_SCH_LCID_L_BSR:
++        pad_ce += mac_len;
++        break;
++      default:
++        pad_unknown += mac_len + mac_subheader_len;
++        break;
++    }
++    if (lcid != UL_SCH_LCID_PADDING && !pad_unknown)
++      pad_headers += mac_subheader_len;
++
+ #ifdef ENABLE_MAC_PAYLOAD_DEBUG
+     if (lcid < 45 || lcid == 52 || lcid == 63) {
+       LOG_I(NR_MAC, "In %s: dumping UL MAC SDU sub-header with length %d (LCID = 0x%02x):\n", __func__, mac_subheader_len, lcid);
+@@ -641,6 +679,12 @@
+     pdu_len -= (mac_subheader_len + mac_len);
+   }
+ 
++  struct timespec pad_now;
++  clock_gettime(CLOCK_MONOTONIC, &pad_now);
++  LOG_I(NR_MAC, "PAD_RX ns=%lld frame=%d slot=%d pid=%d rnti=%u total=%u data=%u sig=%u ce=%u hdr=%u tag=%u body=%u unknown=%u left=%u\n",
++        (long long)pad_now.tv_sec*1000000000LL + pad_now.tv_nsec, (int)frameP, (int)slot,
++        (int)harq_pid, (unsigned)UE->rnti, pad_total, pad_data, pad_sig, pad_ce, pad_headers,
++        pad_tag, pad_body, pad_unknown, (unsigned)pdu_len);
+   nr_mac_rlc_data_ind(module_idP, UE->rnti, true, data_ind, num_data_ind);
+ 
+   UE->mac_stats.ul.num_mac_sdu += sdus;
+@@ -2149,6 +2193,22 @@
+     sched.ant_port_idx.spatialStreamIndices[i] = nrmac->radio_config.spatial_stream_index[start_stream_idx + i];
+   sched.dci_ant_idx = cand->alloc_dci_beam_idx;
+ 
++  /* Single UE, mu=0 study. Never expand beyond the policy allocation. */
++  const char *ft_mode = getenv("OAI_FT");
++  const int ft_rb0 = sched.rbSize;
++  const int ft_mcs0 = sched.mcs;
++  int ft_mcs = 0, ft_rb = 0, ft_bytes = 0;
++  const int ft_fixed = ft_mode && strcmp(ft_mode, "native") != 0;
++  if (ft_fixed) {
++    char extra;
++    AssertFatal(sscanf(ft_mode, "%d,%d,%d%c", &ft_mcs, &ft_rb, &ft_bytes, &extra) == 3
++                && ft_mcs >= 0 && ft_mcs <= 9 && ft_rb >= 1 && ft_rb <= 25 && ft_bytes >= 0,
++                "FT_INVALID_MODE %s\\n", ft_mode);
++    AssertFatal(ft_rb <= ft_rb0 && check_sc_fdma_rbsize(current_BWP->transform_precoding, ft_rb) == ft_rb,
++                "FT_RB_UNAVAILABLE policy=%d requested=%d\\n", ft_rb0, ft_rb);
++    sched.rbSize = ft_rb;
++    sched.mcs = ft_mcs;
++  }
+   update_ul_ue_R_Qm(sched.mcs, current_BWP->mcs_table, current_BWP->pusch_Config, &sched.R, &sched.Qm);
+   sched.tb_size = nr_compute_tbs(sched.Qm,
+                                  sched.R,
+@@ -2160,7 +2220,21 @@
+                                  sched.nrOfLayers)
+                   >> 3;
+ 
++  struct timespec ft_now = {0};
++  if (ft_mode) {
++    clock_gettime(CLOCK_MONOTONIC, &ft_now);
++    AssertFatal(!ft_fixed || !ft_bytes || ft_bytes == sched.tb_size, "FT_TBS_MISMATCH\n");
++  }
+   post_process_ulsch(nrmac, pp_pusch, UE, &sched, cand->sched_srs);
++  if (ft_mode) {
++    static unsigned long long pad_seq;
++    LOG_I(NR_MAC, "FT_GRANT ns=%lld frame=%d slot=%d mcs=%d rb=%d bytes=%d symbols=%d dmrs=%d layers=%d policy_mcs=%d policy_rb=%d pid=%d rnti=%u seq=%llu\n",
++          (long long)ft_now.tv_sec * 1000000000LL + ft_now.tv_nsec,
++          (int)sched.frame, (int)sched.slot, (int)sched.mcs, (int)sched.rbSize, (int)sched.tb_size,
++          (int)sched.tda_info.nrOfSymbols, (int)(sched.dmrs_info.N_PRB_DMRS * sched.dmrs_info.num_dmrs_symb),
++          (int)sched.nrOfLayers, ft_mcs0, ft_rb0, (int)sched.ul_harq_pid, (unsigned)UE->rnti, ++pad_seq);
++  }
++
+ 
+   for (int rb = 0; rb < sched.rbSize; rb++)
+     rballoc_mask[sched.rbStart + bi.bwpStart + rb] |= slbitmap;

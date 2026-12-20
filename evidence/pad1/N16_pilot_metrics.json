@@ -1,0 +1,17 @@
+{
+  "grants": 2257,
+  "scheduled_B": 224800,
+  "matched": 2257,
+  "bytes_B": 224800,
+  "data_B": 148404,
+  "sig_B": 1231,
+  "ce_B": 4373,
+  "hdr_B": 7135,
+  "tag_B": 687,
+  "body_B": 62970,
+  "padding_subpdu_B": 63657,
+  "seq_ok": true,
+  "profile_ok": true,
+  "accepted": true,
+  "condition": "N16"
+}

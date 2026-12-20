@@ -1,0 +1,185 @@
+{
+  "generated_utc": "2026-12-20T20:18:55.419066+00:00",
+  "source_data": "40 completed runs: 20 October GEO 238.74ms delay-sweep + 20 December FT51 native",
+  "n_legacy": 20,
+  "n_ft51_native": 20,
+  "groups": [
+    {
+      "epoch": "October_legacy",
+      "arm": "H16",
+      "run_count": 10,
+      "goodput_full": {
+        "n": 10,
+        "mean": 28.67,
+        "sd": 4.13577
+      },
+      "duration_full": {
+        "n": 10,
+        "mean": 37.155,
+        "sd": 5.79301
+      },
+      "first30": {
+        "n": 10,
+        "mean": 28.27797,
+        "sd": 4.12045
+      },
+      "first10": {
+        "n": 10,
+        "mean": 23.73549,
+        "sd": 3.75831
+      },
+      "last10": {
+        "n": 10,
+        "mean": 30.77488,
+        "sd": 6.92165
+      },
+      "noise_seen": {
+        "-6.25": 10
+      },
+      "client_target_seen": {
+        "35000": 10
+      },
+      "radio_wall_ratio": {
+        "n": 0,
+        "mean": null,
+        "sd": null
+      }
+    },
+    {
+      "epoch": "October_legacy",
+      "arm": "H32",
+      "run_count": 10,
+      "goodput_full": {
+        "n": 10,
+        "mean": 34.25,
+        "sd": 0.22236
+      },
+      "duration_full": {
+        "n": 10,
+        "mean": 30.592,
+        "sd": 0.20379
+      },
+      "first30": {
+        "n": 10,
+        "mean": 34.30728,
+        "sd": 0.22502
+      },
+      "first10": {
+        "n": 10,
+        "mean": 31.24756,
+        "sd": 2.83305
+      },
+      "last10": {
+        "n": 10,
+        "mean": 35.58769,
+        "sd": 1.27313
+      },
+      "noise_seen": {
+        "-6.25": 10
+      },
+      "client_target_seen": {
+        "35000": 10
+      },
+      "radio_wall_ratio": {
+        "n": 0,
+        "mean": null,
+        "sd": null
+      }
+    },
+    {
+      "epoch": "December_FT51",
+      "arm": "H16",
+      "run_count": 10,
+      "goodput_full": {
+        "n": 10,
+        "mean": 34.47,
+        "sd": 0.18886
+      },
+      "duration_full": {
+        "n": 10,
+        "mean": 30.363,
+        "sd": 0.12157
+      },
+      "first30": {
+        "n": 10,
+        "mean": 34.38674,
+        "sd": 0.16149
+      },
+      "first10": {
+        "n": 10,
+        "mean": 32.66886,
+        "sd": 0.06374
+      },
+      "last10": {
+        "n": 10,
+        "mean": 35.35667,
+        "sd": 0.81821
+      },
+      "noise_seen": {
+        "-6.25": 10
+      },
+      "client_target_seen": {
+        "35000": 10
+      },
+      "radio_wall_ratio": {
+        "n": 10,
+        "mean": 2.33156,
+        "sd": 0.25947
+      }
+    },
+    {
+      "epoch": "December_FT51",
+      "arm": "H32",
+      "run_count": 10,
+      "goodput_full": {
+        "n": 10,
+        "mean": 34.56,
+        "sd": 0.12649
+      },
+      "duration_full": {
+        "n": 10,
+        "mean": 30.275,
+        "sd": 0.04625
+      },
+      "first30": {
+        "n": 10,
+        "mean": 34.50525,
+        "sd": 0.17031
+      },
+      "first10": {
+        "n": 10,
+        "mean": 33.20137,
+        "sd": 0.52857
+      },
+      "last10": {
+        "n": 10,
+        "mean": 35.11992,
+        "sd": 0.53855
+      },
+      "noise_seen": {
+        "-6.25": 10
+      },
+      "client_target_seen": {
+        "35000": 10
+      },
+      "radio_wall_ratio": {
+        "n": 10,
+        "mean": 2.23564,
+        "sd": 0.35701
+      }
+    }
+  ],
+  "exceptions_by_code": {
+    "NO_LEGACY_RADIO_WALL_RATIO": 20
+  },
+  "caveats": [
+    "iperf interval KBytes values are rounded, first30 estimates are approximate.",
+    "No missing first30 measurement is silently substituted from a full summary.",
+    "Two epochs were not randomized together; cross-epoch difference is descriptive, not a treatment effect.",
+    "FT51 radio/wall ratios are from separately collected grant windows, not directly aligned to iperf first30.",
+    "Old radio/wall ratios unavailable unless original numeric clock trace can be independently verified.",
+    "Runtime channel noise is reported only if model1 UE channel snapshot explicitly contains it.",
+    "The reported equal implied received payload does not establish equal sender delivery conditions."
+  ],
+  "privacy": "No raw logs, UE identities, IPs, credentials, full config content, absolute run path or source code exported."
+}

@@ -1,0 +1,21 @@
+{
+  "condition": "F16",
+  "receiver_30s_kbps": 24.993333,
+  "grant_count": 3637,
+  "grant_radio_s": 114.66,
+  "grant_wall_s": 44.220754836,
+  "radio_wall_ratio": 2.592900108223743,
+  "grant_rate_radio": 31.711145996860285,
+  "scheduled_bytes": 185487,
+  "mean_tbs": 51.0,
+  "client_window_s": 44.245601548,
+  "number_of_profiles": 1,
+  "delta_round0": 3758,
+  "delta_round1": 0,
+  "delta_round2": 0,
+  "delta_round3": 0,
+  "delta_errors": 0,
+  "delta_dtx": 0,
+  "full_receiver_s": 41.43,
+  "full_receiver_kbps": 25.1
+}

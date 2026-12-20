@@ -1,0 +1,17 @@
+{
+  "grants": 3313,
+  "scheduled_B": 496892,
+  "matched": 3313,
+  "bytes_B": 496892,
+  "data_B": 147285,
+  "sig_B": 1192,
+  "ce_B": 5415,
+  "hdr_B": 7796,
+  "tag_B": 1959,
+  "body_B": 333245,
+  "padding_subpdu_B": 335204,
+  "seq_ok": true,
+  "profile_ok": true,
+  "accepted": true,
+  "condition": "N32"
+}

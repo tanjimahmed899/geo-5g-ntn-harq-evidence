@@ -1,0 +1,5 @@
+arm,run_id,grants,snapshots,mean_snr_db,min_snr_db,max_snr_db,mean_snapshot_bler,positive_bler_snapshots,mean_logged_mcs,last_logged_mcs,last_bler,final_round0,final_retx,final_errors,final_dtx,avg_10frame_grants,min_10frame_share_le3_pct,max_10frame_share_le3_pct,goodput_kbit_s
+N16,native_harq16_noisem6.25_35K_seedauto_20261220T192057Z,2312,111,14.518,13.9,15.0,0.000908,8,0.261,0,0.0,3127,0,0,0,2.8664,79.653,80.745,34.4
+N32,native_harq32_noisem6.25_35K_seedauto_20261220T192227Z,3533,124,14.4395,13.8,15.0,0.000838,8,0.774,0,0.0,4535,0,0,0,4.3962,67.497,68.369,34.6
+N32,native_harq32_noisem6.25_35K_seedauto_20261220T192358Z,3201,111,14.4703,13.7,15.0,0.000817,8,0.883,0,0.0,4191,0,0,0,4.4785,67.273,68.487,34.5
+N16,native_harq16_noisem6.25_35K_seedauto_20261220T192553Z,2302,125,14.4184,13.9,15.0,0.000808,8,0.176,0,0.0,3307,0,0,0,2.794,76.306,77.549,34.3
