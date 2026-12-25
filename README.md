@@ -1,30 +1,42 @@
-# GEO 5G-NTN Uplink HARQ — curated evidence REVIEW BUNDLE
+# Uplink HARQ Process-Budget and Grant-Sizing Effects in GEO 5G-NTN — FT51 and Diagnostic Evidence
 
-**Status: PRIVATE REVIEW ONLY. Not approved for public release or claimed to be a complete reproduction environment.**
+## Evidence status and publication approval
 
-This bundle reconstructs the 55 Phase 24C staged FT51 and PAD1 source files from the original uploaded archives. Each reconstructed source byte-stream was independently matched to the Phase 24C staging manifest SHA-256. One recorded binary-hash line was converted to its hash alone to eliminate the personal absolute path. Processed PAD1, BSR1, ACT1, PHY and October/December reconciliation summaries are included separately.
+This repository holds a **curated, de-identified research evidence bundle** for *Uplink HARQ Process-Budget and Grant-Sizing Effects in GEO 5G-NTN: An OpenAirInterface RF-Simulation Study*.
 
-## Scientific priority
+**Important:** Public GitHub visibility is not proof that every contributor or data owner approved redistribution. Confirm supervisor/coauthor and applicable source-license approval before treating the repository as an authorized public release. If release approval is absent, the repository should be made private. This README describes the technical scope, not the approval decision.
 
-- Main independent paired study: FT51, 40 finalized runs, 10 blocks, with four arms N16, N32, F16, F32. The primary outcome here is `receiver_30s_kbps`.
-- Native paired H32-H16 effect was small and uncertain in FT51. A larger fixed-TBS H32-H16 difference is visible, under the specified RFsim conditions.
-- Padding measurements are one pilot per arm, descriptive only. The padding fraction is not receiver TCP goodput.
-- BSR1 and ACT1 diagnostic summaries are pilots, not a randomized performance trial. ACT1 logged an MCS activity guard, but it does not establish PID budget as the sole cause of MCS differences.
-- October and December native H16 first-30s throughput differed substantially; causes remain unproven. Do not pool historical October observations with the contemporary FT51 paired dataset.
-- `mean_tbs` and radio-time grant rates do not by themselves prove real-time network throughput. Distinguish wall clock from simulated radio time.
+This is **not** a complete, turnkey experimental reproduction environment.
 
-## Structure
+## Primary experiment — FT51
 
-- `evidence/ft51`: 40 processed run results, block plan, consolidated results
-- `evidence/pad1`: four validated MAC byte-accounting pilot summaries
-- `evidence/bsr1`: four reduced BSR/grant pilot summaries
-- `evidence/act1`: validated activity-guard per-run/pooled summaries and event-rule QA
-- `evidence/phy`, `evidence/timing`: supplementary descriptive diagnostics
-- `code/ft51`, `code/pad1`: selected scripts, source patches and historical launchers; not a complete automatic simulation setup
-- `provenance`: OAI commit, existing code hashes, recorded binary digest (binary itself not included)
-- `analysis/verify_ft51.py`, `analysis/verify_pad1.py`: Python standard-library checks
+- Four conditions: `N16`, `N32` (native allocation) and `F16`, `F32` (controlled fixed allocation).
+- Ten matched experimental blocks; **40 completed runs** out of 45 attempts. Four N16 and one F16 attempts failed at attachment.
+- Fixed-grant profile: **five PRBs, MCS index 4, 51-byte transport block** for verified new-transmission grants.
+- **77,245 recorded fixed-profile grants** passed the recorded profile checks.
+- Primary application endpoint: duration-weighted receiver goodput over the first **30 receiver seconds**. The experimental unit for the main inference is a **matched block**, not an individual grant.
+- F16: approximately **22.061 kbit/s**; F32: **32.458 kbit/s**, paired difference **10.397 kbit/s** (95% CI: **6.328–14.466 kbit/s**), or approximately **47.1%** improvement.
+- N16: approximately **34.376 kbit/s**; N32: **34.485 kbit/s**, difference approximately **0.109 kbit/s**.
 
-## Recheck locally
+The first experimental block was run before the protocol was fully documented. A sensitivity analysis excluding it is reported separately. The fixed-grant experiment tests **one 51-byte allocation profile** and does not establish an optimal TBS or a universal process-sizing rule.
+
+## Additional diagnostic evidence
+
+| Location | Included records | Important limitation |
+| --- | --- | --- |
+| [`evidence/ft51/`](evidence/ft51/) | 40 processed runs, condition/block plan, grant and timing summaries | New-transmission profile verification does not mean retransmissions were forced to the same grant profile. |
+| [`evidence/pad1/`](evidence/pad1/) | 13,219 matched MAC transport blocks across four pilot transfers | One diagnostic execution per condition; padding percentages are descriptive. |
+| [`evidence/bsr1/`](evidence/bsr1/) | Reduced buffer-status, scheduler demand, and grant-allocation diagnostics | Limited pilot replication. |
+| [`evidence/act1/`](evidence/act1/) | Activity-dependent link-adaptation and rule-reconstruction checks | Four completed runs; observed association is not proof that process budget alone causes MCS changes. |
+| [`evidence/phy/`](evidence/phy/) | PHY-level descriptive measurements | Does not independently isolate scheduling causality. |
+| [`evidence/timing/`](evidence/timing/) | Timing-related diagnostics | Distinguish simulated radio time from host wall-clock time. |
+| [`analysis/`](analysis/) | Numerical verification scripts | These scripts check selected derived records; they do not rerun OAI. |
+| [`code/`](code/) | Selected source changes and historical launch/build scripts | Curated or privacy-edited; not safe turnkey automation. |
+| [`provenance/`](provenance/) | Source commit identifiers, checksums, and archive lineage | Hash agreement establishes file identity, not scientific validity. |
+
+## Numerical checks
+
+With Python 3.10+ from the repository root:
 
 ```bash
 python3 analysis/verify_ft51.py
@@ -32,46 +44,18 @@ python3 analysis/verify_pad1.py
 sha256sum -c SHA256SUMS.txt
 ```
 
-The last check uses this package's manifest. It verifies file identity, not that the raw experiment was executed correctly.
+The SHA-256 check validates the curated package manifest, **not** successful reproduction of the source radio experiment.
 
-## Exclusions
+## Software source and reproducibility limitations
 
-No SIM credentials, full OAI source tree, raw gNB/UE logs, complete raw experiment archives, host-specific configurations, binary files, or personal file paths are included intentionally. The reviewed artifacts have automated pattern checks, but human review is still mandatory before any GitHub push.
+The pinned upstream OpenAirInterface commit is `2b69bde6aeafe892cda1531a0f0cbba2e37792cd`. The included patches and selected source files may also depend on additional instrumented-source changes. The original launch scripts were retained for provenance and **some host addresses were replaced with variables** to protect local configuration details. Modified launchers are therefore not byte-identical copies of the original private scripts.
 
-All source patches based on OpenAirInterface must follow the upstream's applicable licensing requirements. The pinned OAI source commit is `2b69bde6aeafe892cda1531a0f0cbba2e37792cd`.
+The repository does **not** include raw gNB/UE/iperf logs, SIM credentials, complete OAI source trees, prebuilt executables, private archives, or a guaranteed clean-room reproduction recipe. Do not run archived scripts on production machines or claim that the public records alone can reproduce all results.
 
-## Phase 24D — historical launcher scripts
+Any included OpenAirInterface-derived source material remains subject to applicable upstream licensing and attribution conditions; this README does not relicense third-party materials.
 
-Five FT51 launch/build/run scripts are now included in `code/ft51/`. They were
-extracted from the previously verified FT51 archive, with original SHA-256
-digests preserved in `provenance/ft51_launcher_lineage.csv`.
+## Interpretation and citation
 
-`run.sh` and `runner.sh` have been **edited for privacy**: the embedded local
-core/iperf test-host address was replaced with an explicit `HARQ_CORE_IP`
-environment variable. Their curated checksums therefore intentionally differ
-from original campaign hashes. The other three launcher files are byte-identical
-to archived versions. **Never call these modified files byte-identical
-reproductions of the historical run environment.**
+Do not pool the historical and FT51 native campaigns as if they were one randomized experiment. The observed fixed-grant process-budget effect is **conditional on the tested grant allocation, offered traffic, channel, and execution environment**. PAD1 and activity-adaptation results support mechanism investigation but have limited replication.
 
-The scripts are archival **reference material, not safe turnkey automation**.
-They refer to locally installed OAI binaries, full OAI source and container
-services, private gNB/UE config templates, a particular Linux folder layout,
-and `sudo`/Docker commands. The original build script requires a specific instrumented scheduler-file SHA.
-That **exact source file was recovered from the separate private
-`Fixed_TBS_Source_Audit.zip`**, and its hash matches the FT51 build
-prerequisite. The fixed-TBS patch was verified as applicable to it.
-A deterministic rebuild producing the archived fixed executable digest
-still has **not** been independently demonstrated.
-
-Do not run scripts from this archive directly or against production services.
-A separate clean-room reproduction recipe and explicit license/author checks
-are required before claiming full reproducibility or publishing this repository.
-
-On the tested workstation, Phase 24D found: HEAD at the pinned commit,
-5 tracked source modifications, fixed executable digest matched, and 9/9
-FT51 campaign-script hashes matched the recorded baseline. The pinned
-upstream scheduler SHA differs from the recorded instrumented-source SHA;
-this is expected given the archived instrumentation patch, and the exact
-instrumented scheduler source was independently recovered and hash-matched.
-
-No GitHub repository has been created and no remote upload has occurred.
+Cite the associated manuscript and this repository using a version-pinned Git commit or tagged research release once redistribution authorization and final release scope have been confirmed. The companion historical numerical evidence is maintained in [`5G-NTN-HARQ-Process-Budget-Analysis`](https://github.com/tanjimahmed899/5G-NTN-HARQ-Process-Budget-Analysis).
